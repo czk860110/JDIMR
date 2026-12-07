@@ -1,176 +1,116 @@
-# JDIMR
-JDIMR: Cross-Stream Joint Matching and Alignment Distillation for Efficient Image-Text Retrieval
-Overview
-JDIMR is a distillation framework designed for efficient dual-stream image-text retrieval.
+## BLIP: Bootstrapping Language-Image Pre-training for Unified Vision-Language Understanding and Generation
 
-Unlike conventional knowledge distillation methods that transfer only similarity distributions or feature representations, JDIMR transfers complementary knowledge from a fusion-based teacher to a dual-stream retriever through two distillation objectives:
+## Announcement: BLIP is now officially integrated into [LAVIS](https://github.com/salesforce/LAVIS) - a one-stop library for language-and-vision research and applications!
 
-Matching-Level Distillation
-Alignment-Level Distillation
-The proposed framework transfers:
+<img src="BLIP.gif" width="700">
 
-global matching knowledge through Image-Text Matching (ITM) supervision;
-fine-grained cross-modal alignment knowledge through cross-attention-guided alignment distillation.
-The dual-stream retrieval architecture is fully preserved during inference and introduces no additional cross-attention computation.
+This is the PyTorch code of the <a href="https://arxiv.org/abs/2201.12086">BLIP paper</a> [[blog](https://blog.salesforceairesearch.com/blip-bootstrapping-language-image-pretraining/)]. The code has been tested on PyTorch 1.10.
+To install the dependencies, run <pre/>pip install -r requirements.txt</pre> 
 
-Framework
-Teacher:
+Catalog:
+- [x] Inference demo
+- [x] Pre-trained and finetuned checkpoints
+- [x] Finetuning code for Image-Text Retrieval, Image Captioning, VQA, and NLVR2
+- [x] Pre-training code
+- [x] Zero-shot video-text retrieval
+- [x] Download of bootstrapped pre-training datasets 
 
-Image-Grounded Text Encoder
-Cross-Attention Fusion Encoder
-ITM Matching Head
-Student:
 
-Dual-Stream Retrieval Encoder
-Image Encoder
-Text Encoder
-Training Objective:
+### Inference demo:
+Run our interactive demo using [Colab notebook](https://colab.research.google.com/github/salesforce/BLIP/blob/main/demo.ipynb) (no GPU needed).
+The demo includes code for: 
+1. Image captioning
+2. Open-ended visual question answering
+3. Multimodal / unimodal feature extraction
+4. Image-text matching
 
-L_total = L_ITC + λ_m L_match + λ_a L_align
+Try out the [Web demo](https://huggingface.co/spaces/Salesforce/BLIP), integrated into [Huggingface Spaces 🤗](https://huggingface.co/spaces) using [Gradio](https://github.com/gradio-app/gradio). 
 
-where
+Replicate web demo and Docker image is also available at [![Replicate](https://replicate.com/salesforce/blip/badge)](https://replicate.com/salesforce/blip)
 
-λ_m = 0.4
+### Pre-trained checkpoints:
+Num. pre-train images | BLIP w/ ViT-B | BLIP w/ ViT-B and CapFilt-L | BLIP w/ ViT-L 
+--- | :---: | :---: | :---: 
+14M | <a href="https://storage.googleapis.com/sfr-vision-language-research/BLIP/models/model_base_14M.pth">Download</a>| - | -
+129M | <a href="https://storage.googleapis.com/sfr-vision-language-research/BLIP/models/model_base.pth">Download</a>| <a href="https://storage.googleapis.com/sfr-vision-language-research/BLIP/models/model_base_capfilt_large.pth">Download</a> | <a href="https://storage.googleapis.com/sfr-vision-language-research/BLIP/models/model_large.pth">Download</a>
 
-λ_a = 1.5
+### Finetuned checkpoints:
+Task | BLIP w/ ViT-B | BLIP w/ ViT-B and CapFilt-L | BLIP w/ ViT-L 
+--- | :---: | :---: | :---:
+Image-Text Retrieval (COCO) | <a href="https://storage.googleapis.com/sfr-vision-language-research/BLIP/models/model_base_retrieval_coco.pth">Download</a>| - | <a href="https://storage.googleapis.com/sfr-vision-language-research/BLIP/models/model_large_retrieval_coco.pth">Download</a>
+Image-Text Retrieval (Flickr30k) | <a href="https://storage.googleapis.com/sfr-vision-language-research/BLIP/models/model_base_retrieval_flickr.pth">Download</a>|  - | <a href="https://storage.googleapis.com/sfr-vision-language-research/BLIP/models/model_large_retrieval_flickr.pth">Download</a>
+Image Captioning (COCO) | - | <a href="https://storage.googleapis.com/sfr-vision-language-research/BLIP/models/model_base_caption_capfilt_large.pth">Download</a>| <a href="https://storage.googleapis.com/sfr-vision-language-research/BLIP/models/model_large_caption.pth">Download</a> | 
+VQA | <a href="https://storage.googleapis.com/sfr-vision-language-research/BLIP/models/model_vqa.pth">Download</a>| <a href="https://storage.googleapis.com/sfr-vision-language-research/BLIP/models/model_base_vqa_capfilt_large.pth">Download</a> | - 
+NLVR2 | <a href="https://storage.googleapis.com/sfr-vision-language-research/BLIP/models/model_base_nlvr.pth">Download</a>| - | - 
 
-Environment
-Hardware
-Experiments were conducted using:
 
-NVIDIA RTX 4090 / A6000 (or equivalent)
-CUDA 11.8+
-Software
-Python 3.10
-PyTorch 2.0+
-torchvision
-transformers
-timm
-numpy
-scipy
-pyyaml
-tqdm
-Installation
-Clone the repository:
+### Image-Text Retrieval:
+1. Download COCO and Flickr30k datasets from the original websites, and set 'image_root' in configs/retrieval_{dataset}.yaml accordingly.
+2. To evaluate the finetuned BLIP model on COCO, run:
+<pre>python -m torch.distributed.run --nproc_per_node=8 train_retrieval.py \
+--config ./configs/retrieval_coco.yaml \
+--output_dir output/retrieval_coco \
+--evaluate</pre> 
+3. To finetune the pre-trained checkpoint using 8 A100 GPUs, first set 'pretrained' in configs/retrieval_coco.yaml as "https://storage.googleapis.com/sfr-vision-language-research/BLIP/models/model_base.pth". Then run:
+<pre>python -m torch.distributed.run --nproc_per_node=8 train_retrieval.py \
+--config ./configs/retrieval_coco.yaml \
+--output_dir output/retrieval_coco </pre> 
 
-git clone https://github.com/czk860110/JDIMR.git
+### Image-Text Captioning:
+1. Download COCO and NoCaps datasets from the original websites, and set 'image_root' in configs/caption_coco.yaml and configs/nocaps.yaml accordingly.
+2. To evaluate the finetuned BLIP model on COCO, run:
+<pre>python -m torch.distributed.run --nproc_per_node=8 train_caption.py --evaluate</pre> 
+3. To evaluate the finetuned BLIP model on NoCaps, generate results with: (evaluation needs to be performed on official server)
+<pre>python -m torch.distributed.run --nproc_per_node=8 eval_nocaps.py </pre> 
+4. To finetune the pre-trained checkpoint using 8 A100 GPUs, first set 'pretrained' in configs/caption_coco.yaml as "https://storage.googleapis.com/sfr-vision-language-research/BLIP/models/model_base_capfilt_large.pth". Then run:
+<pre>python -m torch.distributed.run --nproc_per_node=8 train_caption.py </pre> 
 
-cd JDIMR
-Install dependencies:
+### VQA:
+1. Download VQA v2 dataset and Visual Genome dataset from the original websites, and set 'vqa_root' and 'vg_root' in configs/vqa.yaml.
+2. To evaluate the finetuned BLIP model, generate results with: (evaluation needs to be performed on official server)
+<pre>python -m torch.distributed.run --nproc_per_node=8 train_vqa.py --evaluate</pre> 
+3. To finetune the pre-trained checkpoint using 16 A100 GPUs, first set 'pretrained' in configs/vqa.yaml as "https://storage.googleapis.com/sfr-vision-language-research/BLIP/models/model_base_capfilt_large.pth". Then run:
+<pre>python -m torch.distributed.run --nproc_per_node=16 train_vqa.py </pre> 
 
-pip install -r requirements.txt
-Datasets
-Experiments are conducted on:
+### NLVR2:
+1. Download NLVR2 dataset from the original websites, and set 'image_root' in configs/nlvr.yaml.
+2. To evaluate the finetuned BLIP model, run
+<pre>python -m torch.distributed.run --nproc_per_node=8 train_nlvr.py --evaluate</pre> 
+3. To finetune the pre-trained checkpoint using 16 A100 GPUs, first set 'pretrained' in configs/nlvr.yaml as "https://storage.googleapis.com/sfr-vision-language-research/BLIP/models/model_base.pth". Then run:
+<pre>python -m torch.distributed.run --nproc_per_node=16 train_nlvr.py </pre> 
 
-Flickr30K
-Download:
+### Finetune with ViT-L:
+In order to finetune a model with ViT-L, simply change the config file to set 'vit' as large. Batch size and learning rate may also need to be adjusted accordingly (please see the paper's appendix for hyper-parameter details). <a href="https://github.com/facebookresearch/fairscale">Gradient checkpoint</a> can also be activated in the config file to reduce GPU memory usage. 
 
-https://shannon.cs.illinois.edu/DenotationGraph/
+### Pre-train:
+1. Prepare training json files where each json file contains a list. Each item in the list is a dictonary with two key-value pairs: {'image': path_of_image, 'caption': text_of_image}. 
+2. In configs/pretrain.yaml, set 'train_file' as the paths for the json files .
+3. Pre-train the model using 8 A100 GPUs:
+<pre>python -m torch.distributed.run --nproc_per_node=8 pretrain.py --config ./configs/Pretrain.yaml --output_dir output/Pretrain </pre> 
 
-MSCOCO
-Download:
+### Zero-shot video-text retrieval:
+1. Download MSRVTT dataset following the instructions from https://github.com/salesforce/ALPRO, and set 'video_root' accordingly in configs/retrieval_msrvtt.yaml.
+2. Install [decord](https://github.com/dmlc/decord) with <pre>pip install decord</pre> 
+3. To perform zero-shot evaluation, run
+<pre>python -m torch.distributed.run --nproc_per_node=8 eval_retrieval_video.py</pre> 
 
-https://cocodataset.org
+### Pre-training datasets download:
+We provide bootstrapped pre-training datasets as json files. Each json file contains a list. Each item in the list is a dictonary with two key-value pairs: {'url': url_of_image, 'caption': text_of_image}. 
 
-The Karpathy splits are used for both datasets.
+Image source | Filtered web caption | Filtered synthetic caption by ViT-B | Filtered synthetic caption by ViT-L
+--- | :---: | :---: | :---:
+CC3M+CC12M+SBU |  <a href="https://storage.googleapis.com/sfr-vision-language-research/BLIP/datasets/ccs_filtered.json">Download</a>|  <a href="https://storage.googleapis.com/sfr-vision-language-research/BLIP/datasets/ccs_synthetic_filtered.json">Download</a>|  <a href="https://storage.googleapis.com/sfr-vision-language-research/BLIP/datasets/ccs_synthetic_filtered_large.json">Download</a>
+LAION115M | <a href="https://storage.googleapis.com/sfr-vision-language-research/BLIP/datasets/laion_filtered.json">Download</a>|  <a href="https://storage.googleapis.com/sfr-vision-language-research/BLIP/datasets/laion_synthetic_filtered.json">Download</a>|  <a href="https://storage.googleapis.com/sfr-vision-language-research/BLIP/datasets/laion_synthetic_filtered_large.json">Download</a>
 
-Expected directory structure:
-data/
-├── coco/
-│   ├── train2014/
-│   ├── val2014/
-│   └── annotations/
-│
-└── flickr30k/
-    └── flickr30k-images/
-    Training
-Flickr30K
-python train_retrieval.py \
-    --config configs/retrieval_flickr.yaml
-MSCOCO
-python train_retrieval.py \
-    --config configs/retrieval_coco.yaml
-Hyperparameters
-Default parameters used in the paper:
+### Citation
+If you find this code to be useful for your research, please consider citing.
+<pre>
+@inproceedings{li2022blip,
+      title={BLIP: Bootstrapping Language-Image Pre-training for Unified Vision-Language Understanding and Generation}, 
+      author={Junnan Li and Dongxu Li and Caiming Xiong and Steven Hoi},
+      year={2022},
+      booktitle={ICML},
+}</pre>
 
-Parameter	Value
-Matching KD Weight (λ_m)	0.4
-Alignment KD Weight (λ_a)	1.5
-Batch Size	32
-Epochs	6
-Initial LR	1e-5
-Image Resolution	384
-Statistical Reliability Analysis
-To evaluate statistical stability, each experiment was repeated using five random seeds:
-
-42
-123
-3407
-2024
-8888
-For each run:
-
-Training was performed independently.
-The checkpoint with the best validation retrieval performance was selected.
-Retrieval metrics were evaluated on the test split.
-Reported results correspond to Mean ± Std across seeds.
-Main Results
-Flickr30K
-Method	Text Retrieval R@1	Image Retrieval R@1
-BLIP Dual-Stream	93.09	82.14
-FtdBLIP	93.96	82.51
-JDIMR	95.22	83.32
-MSCOCO
-Method	Text Retrieval R@1	Image Retrieval R@1
-BLIP Dual-Stream	73.74	57.15
-FtdBLIP	74.72	57.16
-JDIMR	77.24	58.66
-Repository Structure
-JDIMR
-│
-├── configs/
-│   ├── retrieval_flickr.yaml
-│   └── retrieval_coco.yaml
-│
-├── models/
-│   ├── blip.py
-│   ├── med.py
-│   └── blip_retrieval.py
-│
-├── train_retrieval.py
-│
-├── requirements.txt
-│
-└── README.md
-Reproducibility
-The repository includes:
-
-training code
-model implementation
-configuration files
-evaluation scripts
-hyperparameter settings
-The reported coefficients:
-
-λ_m = 0.4
-λ_a = 1.5
-correspond exactly to the values reported in the paper.
-
-Acknowledgements
-This implementation is built upon the BLIP framework:
-
-https://github.com/salesforce/BLIP
-
-We thank the BLIP authors for making their code publicly available.
-
-Citation
-@article{chen2026jdimr,
-  title={JDIMR: Cross-Architecture Joint Matching and Alignment Distillation for Efficient Image-Text Retrieval},
-  author={Chen, Zhikai and Weng, Siqi},
-  journal={Under Review},
-  year={2026}
-}
-Contact
-Zhikai Chen
-
-For questions regarding this repository, please open an issue in GitHub.
+### Acknowledgement
+The implementation of BLIP relies on resources from <a href="https://github.com/salesforce/ALBEF">ALBEF</a>, <a href="https://github.com/huggingface/transformers">Huggingface Transformers</a>, and <a href="https://github.com/rwightman/pytorch-image-models/tree/master/timm">timm</a>. We thank the original authors for their open-sourcing.
